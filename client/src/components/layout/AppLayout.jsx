@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, Compass, Menu, X } from 'lucide-react';
+import { Bell, Compass, Menu, Moon, Sun, X } from 'lucide-react';
 import { Avatar } from '../common/ui';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
@@ -15,6 +15,27 @@ const pillClass = ({ isActive }) =>
 export default function AppLayout() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
+
+  function toggleDark() {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.classList.toggle('dark', next);
+    try { localStorage.setItem('cp-theme', next ? 'dark' : 'light'); } catch { /* private mode */ }
+  }
+
+  const themeButton = (
+    <button
+      type="button"
+      onClick={toggleDark}
+      aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-pressed={dark}
+      className="theme-toggle"
+    >
+      {dark ? <Sun size={17} /> : <Moon size={17} />}
+      <span>{dark ? 'Light' : 'Dark'}</span>
+    </button>
+  );
   const [unread, setUnread] = useState(0);
   const navigate = useNavigate();
   const location = useLocation();
@@ -75,6 +96,7 @@ export default function AppLayout() {
             {!user && guestLinks.map(([to, label]) => (
               <NavLink key={to} to={to} className={linkClass}>{label}</NavLink>
             ))}
+            {themeButton}
             {user ? (
               <>
                 <span className="flex items-center gap-2 text-sm font-semibold text-navy"><Avatar name={user.name} size="h-8 w-8 text-xs" />{user.name?.split(' ')[0]}</span>
@@ -87,9 +109,12 @@ export default function AppLayout() {
               </>
             )}
           </nav>
-          <button type="button" className="md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">
-            {open ? <X size={24} /> : <Menu size={24} />}
-          </button>
+          <span className="flex items-center gap-2 md:hidden">
+            {themeButton}
+            <button type="button" onClick={() => setOpen(!open)} aria-label="Menu">
+              {open ? <X size={24} /> : <Menu size={24} />}
+            </button>
+          </span>
         </div>
 
         {user && (

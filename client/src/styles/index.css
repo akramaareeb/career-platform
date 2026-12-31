@@ -55,3 +55,58 @@ body { @apply bg-white text-charcoal antialiased; }
   .no-print { display: none !important; }
   @page { size: A4; margin: 14mm; }
 }
+
+/* ---- Dark mode -----------------------------------------------------------
+   Toggle in the header (Moon/Sun pill, always visible in both modes).
+   Choice is remembered; first visit follows the device setting.
+   Palette: deep navy-charcoal surfaces, soft off-white text, teal accent
+   kept readable. The resume sheet stays white so downloads/print are
+   unchanged. */
+.theme-toggle {
+  @apply inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-warm px-3.5 py-2 text-[13px] font-semibold text-navy transition hover:border-teal hover:text-teal;
+}
+html.dark { color-scheme: dark; }
+html.dark body { background: #0E1622; color: #E8EDF3; }
+html.dark .theme-toggle {
+  background: #1C2A3F; border-color: #3A4E6B; color: #FFD9A0;
+}
+html.dark .theme-toggle:hover { border-color: #E9A15B; color: #FFD9A0; }
+
+html.dark .bg-white { background-color: #16212F !important; }
+html.dark .bg-warm, html.dark .bg-warm\/70, html.dark .bg-warm\/60 { background-color: #101A28 !important; }
+html.dark .bg-mint, html.dark .bg-mint\/60, html.dark .bg-mint\/50, html.dark .bg-mint\/40 { background-color: #17332F !important; }
+html.dark .bg-line { background-color: #2A3A4F !important; }
+html.dark .bg-red-50 { background-color: #3A1F24 !important; }
+html.dark .bg-green-50, html.dark .bg-green-100 { background-color: #17332A !important; }
+html.dark .bg-blue-50 { background-color: #1B2C47 !important; }
+html.dark .bg-amber-50, html.dark .bg-amber-100 { background-color: #3A2E18 !important; }
+html.dark .bg-navy { background-color: #24507E !important; }
+
+html.dark .text-navy { color: #DCE8F7 !important; }
+html.dark .text-charcoal { color: #E8EDF3 !important; }
+html.dark .text-slate2 { color: #A7B4C4 !important; }
+html.dark .text-teal { color: #4FC4B8 !important; }
+html.dark .text-tealDark { color: #4FC4B8 !important; }
+html.dark .border-line { border-color: #2A3A4F !important; }
+html.dark .hover\:bg-mint:hover { background-color: #17332F !important; }
+html.dark .hover\:text-teal:hover { color: #4FC4B8 !important; }
+
+html.dark .card { background: #16212F; border-color: #2A3A4F; }
+html.dark .card-hover:hover { border-color: #3A5A80; box-shadow: 0 4px 16px rgba(0,0,0,0.45); }
+html.dark .btn-primary { background: #24507E; }
+html.dark .btn-primary:hover { background: #2C5E94; }
+html.dark .btn-secondary { background: #16212F; border-color: #3A4E6B; color: #DCE8F7; }
+html.dark .btn-secondary:hover { border-color: #4FC4B8; }
+html.dark .input { background: #0F1A29; border-color: #2A3A4F; color: #E8EDF3; }
+html.dark .input::placeholder { color: #7E8FA3; }
+html.dark .label { color: #E8EDF3; }
+html.dark .chip { background: #16212F; border-color: #2A3A4F; color: #E8EDF3; }
+html.dark .chip:hover { border-color: #4FC4B8; color: #4FC4B8; }
+html.dark .icon-badge { background: #17332F; color: #4FC4B8; }
+html.dark .progress-track { background: #2A3A4F; }
+html.dark select.input option { background: #16212F; color: #E8EDF3; }
+
+/* Resume sheet must stay a white page in dark mode too. */
+html.dark #resume-print { background: #FFFFFF !important; color: #242B33 !important; }
+html.dark #resume-print .text-charcoal { color: #242B33 !important; }
+html.dark #resume-print .text-slate2 { color: #687482 !important; }
