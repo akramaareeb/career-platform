@@ -540,3 +540,85 @@ test('analysis panel wires inline contact add to the analysed resume', () => {
     'uploaded resume saves as its own resume, never overwriting a different one');
   assert.ok(panel.includes('ContactInline'), 'inline form rendered in ATS panel');
 });
+
+// ---- Regression 31 Dec 2026: adding a skill/link then downloading must not
+// drop or mangle a project. Word PDFs extract bullets as private-use
+// glyphs and wrap bullet lines; the wrapped continuation used to become a
+// fake project and "Live:" links were lost.
+test('Word-PDF bullets + wrapped line keep every project intact', async () => {
+  const sample = [
+    'INAMUL HAQ OSMANI',
+    'Java Developer | Spring Boot | REST APIs',
+    'Nanded, Maharashtra | +91 99758 47485 | inamulhaqosmani@gmail.com',
+    'PROFESSIONAL SUMMARY',
+    'B.Tech Information Technology graduate with Spring Boot project experience.',
+    'TECHNICAL SKILLS',
+    'Languages: Java, SQL, JavaScript',
+    'PROJECTS',
+    'Carpooling Web Application | Java 17, Spring Boot 3, MySQL',
+    'Live: carpool-app-hvbs.onrender.com | GitHub: github.com/Osmani-inam/carpool-app',
+    '\uf0b7 Built a ride-sharing platform for drivers and passengers.',
+    '\uf0b7 Built seat-level booking with owner accept/reject and scheduled jobs,',
+    'expire old rides and clean expired OTPs.',
+    'Personal Finance Tracker | Java 17, Spring Boot 3, MySQL',
+    'Live: personal-finance-tracker-xi66.onrender.com | GitHub: github.com/Osmani-inam/personal-finance-tracker',
+    '\uf0b7 Built an income and expense tracker with charts and dark mode.',
+    'EDUCATION',
+    "B.Tech in Information Technology - MGM's College of Engineering, Nanded (2022-2026) | CGPA: 7.8",
+  ].join('\n');
+  const out = await analyzeResumeFile(
+    { originalname: 'resume.txt', mimetype: 'text/plain', buffer: Buffer.from(sample), size: sample.length },
+    { targetRole: 'Java Developer' },
+  );
+  const titles = out.parsedResume.projects.map((p) => p.title);
+  assert.deepEqual(titles, ['Carpooling Web Application', 'Personal Finance Tracker']);
+  const carpool = out.parsedResume.projects[0];
+  assert.equal(carpool.liveUrl, 'carpool-app-hvbs.onrender.com');
+  assert.equal(carpool.githubUrl, 'github.com/Osmani-inam/carpool-app');
+  assert.ok(carpool.description.includes('expire old rides'), 'wrapped line stays in same project');
+  assert.ok(!carpool.description.includes('\uf0b7'), 'bullet glyph stripped');
+  assert.equal(out.parsedResume.education[0].institution, "MGM's College of Engineering, Nanded");
+  assert.equal(out.parsedResume.education[0].year, '2022-2026');
+
+  // Simulate add-skill + add-link, then Word download: both projects and
+  // the new detail must all be present, nothing dropped.
+  const path = require('path');
+  const { pathToFileURL } = require('url');
+  const dir = path.join(__dirname, '..', '..', '..', 'client', 'src', 'pages', 'resume');
+  const { buildResumeWordHtml } = await import(pathToFileURL(path.join(dir, 'downloadResume.js')).href);
+  const updated = {
+    ...out.parsedResume,
+    skills: [...out.parsedResume.skills, 'Docker'],
+    personal: { ...out.parsedResume.personal, linkedin: 'https://www.linkedin.com/in/inam-ul-haq-osmani' },
+  };
+  const html = buildResumeWordHtml(updated);
+  assert.ok(html.includes('Carpooling Web Application'));
+  assert.ok(html.includes('Personal Finance Tracker'));
+  assert.ok(html.includes('expire old rides'));
+  assert.ok(html.includes('Docker'));
+  assert.ok(html.includes('linkedin.com/in/inam-ul-haq-osmani'));
+});
+
+test('headline in uploaded file text is detected (no false missing-headline)', async () => {
+  const sample = [
+    'Akrama Areeb',
+    'Full-Stack Developer | React | Node.js',
+    'Hyderabad, India | akrama10areeb@gmail.com',
+    'PROFESSIONAL SUMMARY',
+    'MERN developer who built and deployed FindIt with React and Node.js.',
+    'TECHNICAL SKILLS',
+    'Frontend: React, JavaScript',
+    'PROJECTS',
+    'FindIt | React, Node.js',
+    '• Built and deployed a lost-and-found platform.',
+    'EDUCATION',
+    'Bachelor of Computer Applications (BCA) 2023',
+    'SRTM University',
+  ].join('\n');
+  const out = await analyzeResumeFile(
+    { originalname: 'resume.txt', mimetype: 'text/plain', buffer: Buffer.from(sample), size: sample.length },
+    {},
+  );
+  const kw = out.analysis.atsScore.categories.find((c) => c.id === 'keywords');
+  assert.ok(kw.checks.some((c) => c.label === 'Headline stated' && c.ok));
+});

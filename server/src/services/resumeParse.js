@@ -20,7 +20,8 @@ const HEADINGS = [
 ];
 
 const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
-const stripBullet = (s) => clean(s.replace(/^[•\-*·▪◦\u2022]+\s*/, ''));
+const BULLET_RE = /^[•\-*·▪◦\u2022\uf0b7\uf0a7\uf076]+\s*/;
+const stripBullet = (s) => clean(s.replace(BULLET_RE, ''));
 
 function headingOf(line) {
   const t = clean(line).replace(/:$/, '');
@@ -90,20 +91,32 @@ function parseSkills(lines) {
 
 function splitEntries(lines) {
   // Entry title = non-bullet line; bullets / following lines = description.
+  // PDF extraction quirks handled: private-use bullet glyphs (\uf0b7 from
+  // Word PDFs), "Live:" link lines, and wrapped bullet lines whose
+  // continuation starts lowercase or follows a line ending in a comma —
+  // those must stay inside the SAME project, never become a fake new one.
   const entries = [];
   let current = null;
+  const LINK_LINE = /^(live(\s+demo)?|github|demo|link|url)\s*:/i;
   for (const raw of lines) {
     const trimmed = String(raw || '').trim();
     if (!trimmed) continue;
-    const isBullet = /^[•\-*·▪◦]/.test(trimmed);
+    const isBullet = BULLET_RE.test(trimmed);
     const line = stripBullet(trimmed);
-    if (!isBullet && (!current || current.description.length > 0) && line.length <= 110
-      && !/^(live demo|github|demo|link)\s*:/i.test(line)) {
+    if (!line) continue;
+    if (LINK_LINE.test(line) && current) { current.links.push(line); continue; }
+    const lastDesc = current?.description[current.description.length - 1] || '';
+    const isContinuation = Boolean(current && current.description.length > 0
+      && (/^[a-z]/.test(line) || /[,;]$/.test(lastDesc)));
+    if (!isBullet && !isContinuation && (!current || current.description.length > 0 || current.links.length > 0)
+      && line.length <= 110 && !LINK_LINE.test(line)) {
       current = { titleLine: line, links: [], description: [] };
       entries.push(current);
     } else if (current) {
-      if (/^(live demo|github|demo|link)\s*:/i.test(line)) current.links.push(line);
-      else current.description.push(line);
+      if (LINK_LINE.test(line)) current.links.push(line);
+      else if (isContinuation && lastDesc) {
+        current.description[current.description.length - 1] = `${lastDesc} ${line}`;
+      } else current.description.push(line);
     } else {
       current = { titleLine: '', links: [], description: [line] };
       entries.push(current);
@@ -146,12 +159,15 @@ function parseEducation(lines) {
   for (const raw of lines) {
     const line = stripBullet(raw);
     if (!line) continue;
-    const year = line.match(/\b(19|20)\d{2}\b/)?.[0] || '';
+    const year = line.match(/\b(19|20)\d{2}\s*[-–]\s*(19|20)\d{2}\b/)?.[0]?.replace(/\s+/g, '') || line.match(/\b(19|20)\d{2}\b/)?.[0] || '';
     const score = line.match(/(cgpa|gpa|percentage|marks?)\s*[:\-]?\s*[\d.]+\s*(%|\/\s*10)?/i)?.[0]
       || line.match(/\b\d{1,2}(\.\d+)?\s*%/)?.[0] || '';
-    const text = clean(line.replace(/\b(19|20)\d{2}\b/g, '').replace(score, ''));
+    const text = clean(line.replace(/\(?\b(19|20)\d{2}(\s*[-–]\s*(19|20)\d{2})?\)?/g, '').replace(score, '').replace(/\|\s*$/, '').replace(/\(\s*\)/g, ''));
     if (!current || (current.institution && text)) {
-      current = { degree: text, institution: '', year, score: clean(score) };
+      const dash = text.split(/\s+[-–]\s+/);
+      current = dash.length > 1
+        ? { degree: dash[0], institution: dash.slice(1).join(' - '), year, score: clean(score) }
+        : { degree: text, institution: '', year, score: clean(score) };
       out.push(current);
     } else {
       if (text && !current.institution) current.institution = text;

@@ -472,9 +472,17 @@ function computeAtsScore({ resume = null, resumeText = '', jobDescription = '', 
     const verbs = ACTION_VERBS.filter((v) => new RegExp(`\\b${v}\\b`).test(bodyText.toLowerCase()));
     const skillsInBody = extractSkills(bodyText);
     const roleWords = role.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 2 && w !== 'developer');
+    // Uploaded-file mode has no structured headline: look for a short
+    // role line near the top of the text (e.g. "Full-Stack Developer |
+    // React | Node.js") instead of wrongly reporting no headline.
+    const headlineInText = text.split('\n').slice(0, 6).some((line) => {
+      const t = line.trim();
+      return t.length > 3 && t.length <= 90 && !t.endsWith('.')
+        && /\b(developer|engineer|designer|analyst|intern|fresher|programmer)\b/i.test(t);
+    });
     const roleOk = role
       ? roleWords.some((w) => lower.includes(w)) || lower.includes(role.toLowerCase())
-      : Boolean((r?.personal?.headline || '').trim());
+      : Boolean((r?.personal?.headline || '').trim()) || headlineInText;
     const score = (clamp(verbs.length, 0, 4) / 4) * 4
       + (clamp(skillsInBody.length, 0, 4) / 4) * 4
       + (roleOk ? 2 : 0);

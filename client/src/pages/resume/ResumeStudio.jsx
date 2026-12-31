@@ -984,8 +984,8 @@ export default function ResumeStudio() {
                       addingSkill={addingSkill}
                       addedSkills={addedSkills}
                       showDownload={showDownload}
-                      onDownloadPdf={() => printResumePdf(form)}
-                      onDownloadWord={() => downloadResumeWord(form)}
+                      onDownloadPdf={() => printResumePdf(parsedResume || form)}
+                      onDownloadWord={() => downloadResumeWord(parsedResume || form)}
                     />
                   )}
                   <div>
