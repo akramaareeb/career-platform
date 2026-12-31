@@ -9,7 +9,10 @@ const env = {
   jwtRefreshSecret: process.env.JWT_REFRESH_SECRET || '',
   jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '15m',
   jwtRefreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
-  clientUrls: (process.env.CLIENT_URLS || 'http://localhost:5173')
+  // Public site URL for email links (password reset / verification).
+  // On Render, RENDER_EXTERNAL_URL is set automatically, so reset links
+  // point at the live site even when CLIENT_URLS was left empty.
+  clientUrls: (process.env.CLIENT_URLS || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173')
     .split(',').map((s) => s.trim()).filter(Boolean),
   brevoApiKey: process.env.BREVO_API_KEY || '',
   mailFrom: process.env.MAIL_FROM || '',
