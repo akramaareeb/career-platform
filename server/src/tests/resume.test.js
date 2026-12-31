@@ -622,3 +622,34 @@ test('headline in uploaded file text is detected (no false missing-headline)', a
   const kw = out.analysis.atsScore.categories.find((c) => c.id === 'keywords');
   assert.ok(kw.checks.some((c) => c.label === 'Headline stated' && c.ok));
 });
+
+test('uploaded resume with long certification line saves (no 150-char failure)', async () => {
+  const sample = [
+    'Akrama Areeb',
+    'Full-Stack Developer | React | Node.js',
+    'Hyderabad, India | akrama10areeb@gmail.com',
+    'PROFESSIONAL SUMMARY',
+    'MERN developer who built and deployed FindIt.',
+    'TECHNICAL SKILLS',
+    'Frontend: React, JavaScript',
+    'PROJECTS',
+    'FindIt | React, Node.js',
+    '• Built and deployed a lost-and-found platform.',
+    'PROFESSIONAL TRAINING',
+    '• Scaler training: Data Structures and Algorithms; SQL (database design, joins, constraints, query optimization); JavaScript (DOM, arrays, functions, closures, higher-order functions).',
+    'EDUCATION',
+    'Bachelor of Computer Applications (BCA) 2023',
+    'SRTM University',
+  ].join('\n');
+  const out = await analyzeResumeFile(
+    { originalname: 'resume.txt', mimetype: 'text/plain', buffer: Buffer.from(sample), size: sample.length },
+    {},
+  );
+  assert.ok(out.parsedResume.certifications[0].length > 150);
+  const { resumeSchema } = require('../validators/resumeValidators');
+  const withLinkedin = {
+    ...out.parsedResume,
+    personal: { ...out.parsedResume.personal, linkedin: 'https://www.linkedin.com/in/akrama-areeb-091017262' },
+  };
+  assert.equal(resumeSchema.safeParse(withLinkedin).success, true);
+});

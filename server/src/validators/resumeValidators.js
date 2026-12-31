@@ -6,28 +6,28 @@ const str = (max) => z.string().trim().max(max).optional().default('');
 const strList = (maxItems, maxLen) => z.array(z.string().trim().min(1).max(maxLen)).max(maxItems).optional().default([]);
 
 const resumeSchema = z.object({
-  title: z.string().trim().min(1).max(120).optional().default('My Resume'),
+  title: z.string().trim().min(1).max(200).optional().default('My Resume'),
   targetRole: z.enum([...CAREER_ROLES, '']).optional().default(''),
   template: z.enum(TEMPLATES).optional().default('navy'),
   personal: z.object({
-    fullName: str(80), headline: str(150),
+    fullName: str(120), headline: str(250),
     email: z.union([z.literal(''), z.string().trim().email().max(150)]).optional().default(''),
     phone: str(30), location: str(120), linkedin: str(300), github: str(300), portfolio: str(300),
   }).strict().optional().default({}),
-  summary: str(2000),
-  skills: strList(60, 50),
+  summary: str(4000),
+  skills: strList(80, 80),
   education: z.array(z.object({
-    degree: z.string().trim().min(1).max(150), institution: str(200), year: str(20), score: str(40),
+    degree: z.string().trim().min(1).max(250), institution: str(300), year: str(20), score: str(40),
   }).strict()).max(10).optional().default([]),
   projects: z.array(z.object({
-    title: z.string().trim().min(1).max(120), description: str(1500),
-    techStack: strList(20, 50), liveUrl: str(300), githubUrl: str(300),
+    title: z.string().trim().min(1).max(200), description: str(4000),
+    techStack: strList(30, 80), liveUrl: str(300), githubUrl: str(300),
   }).strict()).max(15).optional().default([]),
-  certifications: strList(20, 150),
+  certifications: strList(30, 600),
   experience: z.array(z.object({
-    title: z.string().trim().min(1).max(150), company: str(200), duration: str(80), description: str(1500),
+    title: z.string().trim().min(1).max(250), company: str(300), duration: str(120), description: str(4000),
   }).strict()).max(15).optional().default([]),
-  achievements: strList(20, 300),
+  achievements: strList(30, 600),
 }).strict();
 
 const analyzeSchema = z.object({
