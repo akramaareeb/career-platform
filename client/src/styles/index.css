@@ -1,0 +1,57 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { @apply bg-white text-charcoal antialiased; }
+
+.btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-navy px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-navy2 disabled:opacity-60;
+}
+.btn-teal {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg bg-teal px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-tealDark disabled:opacity-60;
+}
+.btn-secondary {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-white px-5 py-2.5 text-sm font-semibold text-navy transition hover:border-navy disabled:opacity-60;
+}
+.card { @apply rounded-xl border border-line bg-white p-6; }
+.card-hover { @apply transition hover:border-navy/30 hover:shadow-[0_4px_16px_rgba(23,43,77,0.08)]; }
+.label { @apply mb-1.5 block text-sm font-medium text-charcoal; }
+.input {
+  @apply w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-sm outline-none transition focus:border-teal focus:ring-2 focus:ring-teal/20;
+}
+.chip {
+  @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-[13px] font-medium text-charcoal transition hover:border-teal hover:text-teal;
+}
+.badge {
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold;
+}
+.icon-badge {
+  @apply flex h-11 w-11 items-center justify-center rounded-lg bg-mint text-teal;
+}
+/* Unanswered question highlight (assessment submit) */
+@keyframes question-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+.question-missing {
+  border-color: #F59E0B !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+  animation: question-shake 0.45s ease-in-out;
+}
+.progress-track { @apply h-2 overflow-hidden rounded-full bg-line; }
+.progress-fill { @apply h-full rounded-full bg-teal transition-all duration-500; }
+
+/* Resume PDF: print only the resume sheet */
+@media print {
+  body * { visibility: hidden; }
+  #resume-print, #resume-print * { visibility: visible; }
+  #resume-print {
+    position: absolute; inset: 0; width: 100%; max-width: none;
+    box-shadow: none; padding: 0;
+  }
+  .no-print { display: none !important; }
+  @page { size: A4; margin: 14mm; }
+}
